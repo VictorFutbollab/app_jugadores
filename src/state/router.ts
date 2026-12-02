@@ -12,7 +12,7 @@ export type Ruta =
   | { nombre: 'evaluar' }
   | { nombre: 'evolucion'; id?: string }
   | { nombre: 'perfil' }
-  | { nombre: 'admin'; seccion?: 'resumen' | 'jugadores' | 'entrenadores' | 'actividad' }
+  | { nombre: 'admin'; seccion?: 'resumen' | 'jugadores' | 'entrenadores' | 'actividad' | 'correos' }
   /** Alta y edición de un jugador desde el panel del entrenador; id "nuevo" para dar de alta. */
   | { nombre: 'jugador-editar'; id: string }
   /** Crear (id "nuevo") o editar un equipo desde el panel del entrenador. */
@@ -39,7 +39,7 @@ export function parse(hash: string): Ruta {
       return { nombre: 'perfil' }
     case 'admin':
       if (b === 'jugador' && c) return { nombre: 'admin-jugador', id: c }
-      return { nombre: 'admin', seccion: b === 'jugadores' || b === 'entrenadores' || b === 'actividad' ? b : 'resumen' }
+      return { nombre: 'admin', seccion: b === 'jugadores' || b === 'entrenadores' || b === 'actividad' || b === 'correos' ? b : 'resumen' }
     default:
       return { nombre: 'inicio' }
   }

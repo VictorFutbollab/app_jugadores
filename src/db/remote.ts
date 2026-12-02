@@ -6,11 +6,12 @@
  * puede ver o tocar algo, el servidor devuelve 0 filas o un error, aunque alguien
  * manipule este código desde el navegador.
  */
-import { errorLegible, supabase } from './supabase'
+import { MODO_LOCAL, errorLegible, supabase } from './supabase'
 import { esErrorDeRed } from './offline'
 import { crearDatosEjemplo, prefijarIds, type Dataset } from '../data/seed'
 import { ITEMS_POR_DEFECTO } from '../data/items'
 import type { Consentimiento, Cuenta, Equipo, Genero, MiembroEquipo, RolApp, Usuario } from '../model/types'
+import type { Campana, Destinatario, ErrorEnvio } from '../logic/correos'
 
 type Fila = Record<string, unknown> & { id?: string; data?: Record<string, unknown> }
 
@@ -299,4 +300,77 @@ export interface EntradaActividad {
 /** Últimas acciones registradas (solo las ve un admin). */
 export async function leerActividad(limite = 50): Promise<EntradaActividad[]> {
   return ok(await supabase.from('registro_actividad').select('*').order('id', { ascending: false }).limit(limite)) as EntradaActividad[]
+}
+
+// ───────────── Correos (solo admin con PIN; el servidor lo comprueba en cada llamada) ─────────────
+
+/** Personas con correo, con su tipo de cuenta y si están bloqueadas. */
+export async function correosDestinatarios(): Promise<Destinatario[]> {
+  return (ok(await supabase.rpc('admin_correos_destinatarios')) ?? []) as Destinatario[]
+}
+
+/** Últimos 50 envíos con sus recuentos. */
+export async function correosEstado(): Promise<Campana[]> {
+  return (ok(await supabase.rpc('admin_correos_estado')) ?? []) as Campana[]
+}
+
+export async function correosErrores(campana: string): Promise<ErrorEnvio[]> {
+  return (ok(await supabase.rpc('admin_correos_errores', { campana })) ?? []) as ErrorEnvio[]
+}
+
+/**
+ * Lo que contesta la función de envío (SMTP de Hostinger). `enviados` son los
+ * correos que el servidor SMTP ACEPTÓ: eso no garantiza que hayan llegado al buzón.
+ */
+export interface RespuestaSmtp {
+  ok: boolean
+  /** configuracion · conexion · autenticacion · destinatario · rechazo */
+  tipo?: string
+  error?: string
+  enviados?: number
+  errores?: number
+  limite?: boolean
+  conexion?: boolean
+  autenticacion?: boolean
+  servidor?: string
+}
+
+async function llamarFuncionCorreos(body: Record<string, unknown>): Promise<RespuestaSmtp> {
+  try {
+    const { data, error } = await supabase.functions.invoke('jugadores-correos', { body })
+    if (!error) return data as RespuestaSmtp
+    // Respuesta de error de la función: su cuerpo dice qué ha pasado.
+    const ctx = (error as { context?: Response }).context
+    const cuerpo = ctx && typeof ctx.json === 'function' ? ((await ctx.json().catch(() => null)) as RespuestaSmtp | { error?: string; message?: string } | null) : null
+    if (ctx?.status === 404) return { ok: false, tipo: 'configuracion', error: 'La función de envío no está desplegada en el servidor' }
+    if (ctx?.status === 401) return { ok: false, error: 'No autorizado: vuelve a entrar con el PIN de administrador' }
+    return { ok: false, ...(cuerpo ?? {}), error: (cuerpo as { error?: string } | null)?.error ?? (cuerpo as { message?: string } | null)?.message ?? error.message }
+  } catch (e) {
+    return { ok: false, tipo: 'conexion', error: MODO_LOCAL ? 'En modo local no se envían correos' : `Sin conexión con el servidor: ${(e as Error).message}` }
+  }
+}
+
+/** Pide al servidor que mande ya una tanda (si no, sale con el cron del próximo minuto). */
+export function correosEmpujar(): Promise<RespuestaSmtp> {
+  return llamarFuncionCorreos({})
+}
+
+/** Prueba la conexión y la autenticación con el SMTP sin enviar nada. */
+export function correosComprobar(): Promise<RespuestaSmtp> {
+  return llamarFuncionCorreos({ accion: 'comprobar' })
+}
+
+/**
+ * Crea el envío (a las personas elegidas y a las direcciones escritas a mano) y
+ * pide la primera tanda. `primeraTanda` dice qué contestó el servidor SMTP.
+ */
+export async function correosCrear(asunto: string, cuerpo: string, destinatarios: string[], direcciones: string[] = []): Promise<{ id: string; primeraTanda: Promise<RespuestaSmtp> }> {
+  // "direcciones" solo si hay: así sigue funcionando con la base de datos sin la migración 20261202120000.
+  const id = ok(await supabase.rpc('admin_correos_crear', direcciones.length ? { asunto, cuerpo, destinatarios, direcciones } : { asunto, cuerpo, destinatarios })) as string
+  return { id, primeraTanda: MODO_LOCAL ? Promise.resolve({ ok: true }) : correosEmpujar() }
+}
+
+export async function correosAccion(campana: string, accion: 'pausar' | 'reanudar' | 'reintentar' | 'cancelar'): Promise<void> {
+  ok(await supabase.rpc('admin_correos_accion', { campana, accion }))
+  if (accion !== 'pausar' && accion !== 'cancelar' && !MODO_LOCAL) void correosEmpujar()
 }

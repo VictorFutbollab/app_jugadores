@@ -2607,3 +2607,240 @@ button.admin-salir {
   display: block;
   margin: 14px auto 0;
 }
+
+/* ───── Panel de admin · Correos ───── */
+.correos-nuevo .campo {
+  margin-bottom: 14px;
+}
+.correos-nuevo textarea {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  border-radius: var(--r-input);
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  padding: 12px;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.55;
+}
+.correos-nuevo textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.correos-et {
+  margin: 18px 0 8px;
+  font-family: Inter, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.correos-filtro button {
+  white-space: nowrap;
+}
+@media (max-width: 559px) {
+  .correos-filtro {
+    flex-wrap: wrap;
+  }
+  .correos-filtro button {
+    flex: 1 1 45%;
+  }
+  .correos-lista-cab .buscar {
+    flex-basis: 100%;
+  }
+}
+.correos-bloqueadas {
+  margin: 14px 0;
+  align-items: center;
+}
+.correos-recuento {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--r-input);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.correos-recuento strong {
+  color: var(--text);
+  font-family: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', Inter, sans-serif;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.correos-recuento .enlace {
+  font-weight: 600;
+}
+.correos-lista {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  overflow: hidden;
+}
+.correos-lista-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.correos-lista-todos {
+  display: flex;
+  gap: 14px;
+}
+.correos-lista-vacia {
+  margin: 0;
+  padding: 14px;
+}
+.correos-personas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.correos-personas li + li {
+  border-top: 1px solid var(--line);
+}
+.correos-personas .check {
+  align-items: center;
+  padding: 10px 12px;
+  color: var(--text);
+}
+.correos-personas .check:hover {
+  background: var(--surface-2);
+}
+.correos-personas .crece {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.correos-personas .sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.correos-vista {
+  margin-top: 14px;
+}
+.correos-smtp {
+  margin: 0 0 12px;
+}
+.correos-smtp-ok {
+  color: var(--ok);
+}
+.correos-smtp-error {
+  color: var(--danger);
+}
+.correos-vista .enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.correos-iframe {
+  display: block;
+  width: 100%;
+  height: 360px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: #f5f6f3;
+}
+.correos-enviar {
+  margin-top: 16px;
+  gap: 8px;
+}
+.correos-nuevo .confirmar {
+  border-color: var(--line-2);
+  background: var(--surface-2);
+  margin-top: 16px;
+}
+.correos-nuevo .confirmar .botones,
+.correos-envio .confirmar .botones {
+  margin-top: 12px;
+}
+.correos-sin-envios {
+  margin: 0;
+}
+.correos-envios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.correos-envio {
+  padding: 14px 0;
+}
+.correos-envio:first-child {
+  padding-top: 0;
+}
+.correos-envio:last-child {
+  padding-bottom: 0;
+}
+.correos-envio + .correos-envio {
+  border-top: 1px solid var(--line);
+}
+.correos-envio-cab {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.correos-envio-cab strong {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.correos-cifras {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.chip.enviando {
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.correos-barra {
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.correos-barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+.correos-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.correos-acciones:empty {
+  display: none;
+}
+.correos-errores {
+  margin-top: 10px;
+  border-left: 3px solid var(--danger);
+  padding: 4px 0 4px 12px;
+}
+.correos-errores ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.correos-errores li {
+  font-size: 0.88rem;
+}
+.correos-error-motivo {
+  display: block;
+  color: var(--danger);
+  font-size: 0.82rem;
+}

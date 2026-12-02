@@ -459,6 +459,66 @@ async function rpc(nombre: string, args: Record<string, unknown> = {}): Promise<
       escribir(a)
       return { data: null, error: null }
     }
+    // ── Correos del panel de admin: en local no sale nada; se simula que se envían al momento.
+    // Las direcciones que terminan en .invalid fallan, para probar "Ver errores" y "Reintentar errores".
+    case 'admin_correos_destinatarios': {
+      if (tabla(a, 'profiles').find((p) => p.id === a.sesion)?.role !== 'admin') return { data: null, error: err('Solo un administrador puede ver los destinatarios', '42501') }
+      const tipos = tabla(a, 'tipos_cuenta')
+      return {
+        data: tabla(a, 'profiles')
+          .filter((p) => String(p.email ?? '').includes('@'))
+          .map((p) => {
+            const t = tipos.find((x) => x.usuario_id === p.id)?.tipo
+            return { id: p.id, nombre: p.nombre || String(p.email).split('@')[0], email: p.email, tipo: p.role === 'admin' ? 'admin' : t === 'familia' ? 'anotador' : 'entrenador', bloqueada: !!p.bloqueada }
+          })
+          .sort((x, y) => String(x.nombre).localeCompare(String(y.nombre))),
+        error: null,
+      }
+    }
+    case 'admin_correos_crear': {
+      const ids = (args.destinatarios as string[]) ?? []
+      const dirs = ((args.direcciones as string[]) ?? []).map((d) => d.trim().toLowerCase())
+      if (!String(args.asunto ?? '').trim() || !String(args.cuerpo ?? '').trim()) return { data: null, error: err('Escribe el asunto y el mensaje') }
+      if (!ids.length && !dirs.length) return { data: null, error: err('Elige al menos una persona o escribe una dirección') }
+      const id = crypto.randomUUID()
+      const porEmail = new Map<string, { email: string; nombre: string }>()
+      for (const p of tabla(a, 'profiles').filter((p) => ids.includes(String(p.id)))) porEmail.set(String(p.email).toLowerCase(), { email: String(p.email).toLowerCase(), nombre: String(p.nombre ?? '') })
+      for (const d of dirs) if (!porEmail.has(d)) porEmail.set(d, { email: d, nombre: '' })
+      const envios = [...porEmail.values()].map((p) => ({ ...p, estado: p.email.endsWith('.invalid') ? 'error' : 'enviado', error: p.email.endsWith('.invalid') ? 'El servidor rechazó la dirección del destinatario (550 5.1.1 simulado en modo local)' : null }))
+      tabla(a, 'correos_campanas').push({ id, asunto: String(args.asunto).trim(), estado: 'terminado', creado_en: ahora(), terminado_en: ahora(), envios })
+      escribir(a)
+      return { data: id, error: null }
+    }
+    case 'admin_correos_estado':
+      return {
+        data: [...tabla(a, 'correos_campanas')]
+          .sort((x, y) => String(y.creado_en).localeCompare(String(x.creado_en)))
+          .map(({ envios, ...c }) => {
+            const es = envios as { estado: string }[]
+            const n = (e: string) => es.filter((x) => x.estado === e).length
+            return { ...c, total: es.length, enviados: n('enviado'), pendientes: n('pendiente'), errores: n('error') }
+          }),
+        error: null,
+      }
+    case 'admin_correos_errores': {
+      const c = tabla(a, 'correos_campanas').find((x) => x.id === args.campana)
+      return { data: ((c?.envios ?? []) as { estado: string }[]).filter((e) => e.estado === 'error'), error: null }
+    }
+    case 'admin_correos_accion': {
+      const c = tabla(a, 'correos_campanas').find((x) => x.id === args.campana)
+      if (!c) return { data: null, error: err('Ese envío no existe') }
+      const es = c.envios as { estado: string; error: string | null }[]
+      if (args.accion === 'pausar') c.estado = 'pausado'
+      else if (args.accion === 'reanudar') c.estado = 'terminado'
+      else if (args.accion === 'cancelar') c.estado = 'cancelado'
+      else if (args.accion === 'reintentar') {
+        if (!es.some((e) => e.estado === 'error')) return { data: null, error: err('No hay errores que reintentar') }
+        for (const e of es) if (e.estado === 'error') Object.assign(e, { estado: 'enviado', error: null })
+        c.estado = 'terminado'
+      }
+      escribir(a)
+      return { data: null, error: null }
+    }
     default:
       return { data: null, error: err(`La función ${nombre} no existe en modo local`) }
   }

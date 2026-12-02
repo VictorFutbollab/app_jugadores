@@ -11,6 +11,7 @@ import { ESTADO_INFO, POSICION_NOMBRE, POSICION_ORDEN, fechaCorta, fechaLarga, n
 import { tieneConsentimientoFicha, validarConsentimiento } from '../logic/privacy'
 import { accionesEntrenador } from '../logic/permisos'
 import { prepararFoto } from '../auth/auth'
+import { Correos } from './AdminCorreos'
 import {
   FILTROS_ADMIN,
   ROLES,
@@ -74,13 +75,14 @@ function SinPermiso({ titulo = 'Administración', texto = 'Solo los administrado
 
 // ═════════════════════════ Panel ═════════════════════════
 
-export type SeccionAdmin = 'resumen' | 'jugadores' | 'entrenadores' | 'actividad'
+export type SeccionAdmin = 'resumen' | 'jugadores' | 'entrenadores' | 'actividad' | 'correos'
 
 const MENU: { id: SeccionAdmin; nombre: string; icono: NombreIcono }[] = [
   { id: 'resumen', nombre: 'Resumen', icono: 'inicio' },
   { id: 'jugadores', nombre: 'Jugadores', icono: 'plantilla' },
   { id: 'entrenadores', nombre: 'Entrenadores', icono: 'familia' },
   { id: 'actividad', nombre: 'Actividad', icono: 'reloj' },
+  { id: 'correos', nombre: 'Correos', icono: 'sobre' },
 ]
 
 /**
@@ -129,7 +131,7 @@ export function Admin({ seccion = 'resumen', jugadorId }: { seccion?: SeccionAdm
             </select>
           </label>
         )}
-        {jugadorId ? <AdminJugador id={jugadorId} /> : seccion === 'jugadores' ? <TablaJugadores /> : seccion === 'entrenadores' ? <Entrenadores /> : seccion === 'actividad' ? <Actividad /> : <Resumen />}
+        {jugadorId ? <AdminJugador id={jugadorId} /> : seccion === 'jugadores' ? <TablaJugadores /> : seccion === 'entrenadores' ? <Entrenadores /> : seccion === 'actividad' ? <Actividad /> : seccion === 'correos' ? <Correos /> : <Resumen />}
       </div>
     </div>
   )
