@@ -341,6 +341,8 @@ async function llamarFuncionCorreos(body: Record<string, unknown>): Promise<Resp
     if (!error) return data as RespuestaSmtp
     // Respuesta de error de la función: su cuerpo dice qué ha pasado.
     const ctx = (error as { context?: Response }).context
+    // Sin respuesta de la función (no desplegada, o sin red): supabase-js da "Failed to send a request…".
+    if (!(ctx instanceof Response)) return { ok: false, tipo: 'configuracion', error: 'La función de envío no está activada en el servidor (Supabase).' }
     const cuerpo = ctx && typeof ctx.json === 'function' ? ((await ctx.json().catch(() => null)) as RespuestaSmtp | { error?: string; message?: string } | null) : null
     if (ctx?.status === 404) return { ok: false, tipo: 'configuracion', error: 'La función de envío no está desplegada en el servidor' }
     if (ctx?.status === 401) return { ok: false, error: 'No autorizado: vuelve a entrar con el PIN de administrador' }
