@@ -74,4 +74,4 @@ Si el dominio recibe correo en otro proveedor (p. ej. Google Workspace), **no ca
 
 - **Sin enviar nada**: `node scripts/probar-smtp.mjs` (lee los datos del entorno o de `supabase/functions/jugadores-correos/.env`, que git ignora) o el botón "Comprobar servidor de correo" del panel.
 - **Envío de prueba**: `node scripts/probar-smtp.mjs --enviar destino@dominio.com`, o desde el panel con "Otras direcciones".
-- En `npm run dev` (modo local) no sale ningún correo: se simula. Las direcciones que terminan en `.invalid` fallan a propósito.
+- En `npm run dev` (modo local) no sale ningún correo: cada destinatario queda como error "No enviado" y arriba aparece un aviso rojo. Nunca dice "enviado" si no ha salido nada.

@@ -310,6 +310,8 @@ export async function crearCodigoLocal(equipoId: string, codigo: string, rol: 'f
   escribir(a)
 }
 
+const NO_ENVIADO_LOCAL = 'No enviado: en modo local (npm run dev) no sale ningún correo real.'
+
 async function rpc(nombre: string, args: Record<string, unknown> = {}): Promise<{ data: unknown; error: unknown }> {
   const a = leer()
   const jugador = () => tabla(a, 'jugadores').find((f) => f.id === args.jid)
@@ -459,8 +461,8 @@ async function rpc(nombre: string, args: Record<string, unknown> = {}): Promise<
       escribir(a)
       return { data: null, error: null }
     }
-    // ── Correos del panel de admin: en local no sale nada; se simula que se envían al momento.
-    // Las direcciones que terminan en .invalid fallan, para probar "Ver errores" y "Reintentar errores".
+    // ── Correos del panel de admin: en local NO sale ningún correo. Para no engañar, cada
+    // destinatario queda como "error" con el motivo; así "Ver errores" y "Reintentar" se pueden probar.
     case 'admin_correos_destinatarios': {
       if (tabla(a, 'profiles').find((p) => p.id === a.sesion)?.role !== 'admin') return { data: null, error: err('Solo un administrador puede ver los destinatarios', '42501') }
       const tipos = tabla(a, 'tipos_cuenta')
@@ -484,7 +486,7 @@ async function rpc(nombre: string, args: Record<string, unknown> = {}): Promise<
       const porEmail = new Map<string, { email: string; nombre: string }>()
       for (const p of tabla(a, 'profiles').filter((p) => ids.includes(String(p.id)))) porEmail.set(String(p.email).toLowerCase(), { email: String(p.email).toLowerCase(), nombre: String(p.nombre ?? '') })
       for (const d of dirs) if (!porEmail.has(d)) porEmail.set(d, { email: d, nombre: '' })
-      const envios = [...porEmail.values()].map((p) => ({ ...p, estado: p.email.endsWith('.invalid') ? 'error' : 'enviado', error: p.email.endsWith('.invalid') ? 'El servidor rechazó la dirección del destinatario (550 5.1.1 simulado en modo local)' : null }))
+      const envios = [...porEmail.values()].map((p) => ({ ...p, estado: 'error', error: NO_ENVIADO_LOCAL }))
       tabla(a, 'correos_campanas').push({ id, asunto: String(args.asunto).trim(), estado: 'terminado', creado_en: ahora(), terminado_en: ahora(), envios })
       escribir(a)
       return { data: id, error: null }
@@ -513,7 +515,7 @@ async function rpc(nombre: string, args: Record<string, unknown> = {}): Promise<
       else if (args.accion === 'cancelar') c.estado = 'cancelado'
       else if (args.accion === 'reintentar') {
         if (!es.some((e) => e.estado === 'error')) return { data: null, error: err('No hay errores que reintentar') }
-        for (const e of es) if (e.estado === 'error') Object.assign(e, { estado: 'enviado', error: null })
+        for (const e of es) if (e.estado === 'error') Object.assign(e, { estado: 'error', error: NO_ENVIADO_LOCAL })
         c.estado = 'terminado'
       }
       escribir(a)

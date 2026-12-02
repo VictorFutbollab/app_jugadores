@@ -107,7 +107,7 @@ export function Correos() {
 /** Prueba la conexión y la autenticación con el SMTP de Hostinger sin enviar nada. */
 function ComprobarSmtp() {
   const [estado, setEstado] = useState<{ ok: boolean; t: string } | 'probando' | null>(null)
-  const comprobar = async () => {
+  const comprobar = useCallback(async () => {
     setEstado('probando')
     const r = await R.correosComprobar()
     setEstado(
@@ -115,7 +115,22 @@ function ComprobarSmtp() {
         ? { ok: true, t: `Conexión y autenticación correctas${r.servidor ? ` con ${r.servidor}` : ''}.` }
         : { ok: false, t: r.conexion ? `Conecta con el servidor, pero: ${r.error}` : (r.error ?? 'No se pudo comprobar el servidor de correo.') },
     )
-  }
+  }, [])
+  // Se comprueba al abrir la pantalla: si el envío real no funciona, se avisa antes de escribir nada.
+  useEffect(() => {
+    void comprobar()
+  }, [comprobar])
+  if (estado && estado !== 'probando' && !estado.ok)
+    return (
+      <p className="aviso-global correos-aviso-envio" role="alert">
+        <span>
+          <strong>Los correos no se están enviando de verdad.</strong> {estado.t} Lo que envíes se quedará en cola sin salir hasta que se arregle.
+        </span>
+        <button type="button" className="enlace pequeno" onClick={comprobar}>
+          Volver a comprobar
+        </button>
+      </p>
+    )
   return (
     <p className="sub correos-smtp" role="status">
       <button type="button" className="enlace pequeno" disabled={estado === 'probando'} onClick={comprobar}>

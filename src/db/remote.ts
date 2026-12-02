@@ -367,7 +367,7 @@ export function correosComprobar(): Promise<RespuestaSmtp> {
 export async function correosCrear(asunto: string, cuerpo: string, destinatarios: string[], direcciones: string[] = []): Promise<{ id: string; primeraTanda: Promise<RespuestaSmtp> }> {
   // "direcciones" solo si hay: así sigue funcionando con la base de datos sin la migración 20261202120000.
   const id = ok(await supabase.rpc('admin_correos_crear', direcciones.length ? { asunto, cuerpo, destinatarios, direcciones } : { asunto, cuerpo, destinatarios })) as string
-  return { id, primeraTanda: MODO_LOCAL ? Promise.resolve({ ok: true }) : correosEmpujar() }
+  return { id, primeraTanda: MODO_LOCAL ? Promise.resolve({ ok: false, error: 'Modo local: no se ha enviado ningún correo real.' }) : correosEmpujar() }
 }
 
 export async function correosAccion(campana: string, accion: 'pausar' | 'reanudar' | 'reintentar' | 'cancelar'): Promise<void> {

@@ -2735,6 +2735,9 @@ button.admin-salir {
 .correos-smtp-error {
   color: var(--danger);
 }
+.correos-aviso-envio {
+  margin: 0 0 12px;
+}
 .correos-vista .enlace {
   display: inline-flex;
   align-items: center;
