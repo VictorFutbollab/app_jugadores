@@ -89,7 +89,7 @@ ok(`Secretos de la función guardados (${secretos.map((s) => s.name).join(', ')}
 if (faltan.length) aviso(`Faltan datos del buzón en ${ENV_FN}: ${faltan.join(', ')}`)
 
 // 3) Despliegue de la función (el CLI usa el mismo token; se empaqueta en Supabase, sin Docker)
-const d = spawnSync('npx', ['-y', 'supabase@latest', 'functions', 'deploy', 'jugadores-correos', '--no-verify-jwt', '--use-api', '--project-ref', REF], {
+const d = spawnSync('npx', ['-y', 'supabase@latest', 'functions', 'deploy', 'jugadores-correos', '--no-verify-jwt', '--use-api', '--remote=' + REF, '--yes'], {
   cwd: raiz,
   env: { ...process.env, SUPABASE_ACCESS_TOKEN: token },
   encoding: 'utf8',
