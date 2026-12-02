@@ -2,10 +2,10 @@
 /**
  * Sube dist/ a Hostinger por FTP (con TLS si el servidor lo admite).
  * Datos en .env.hostinger (git lo ignora; NUNCA en el código):
- *   FTP_HOST=     hPanel → Archivos → Cuentas FTP → "Host FTP" (p. ej. ftp.tudominio.com o una IP)
+ *   FTP_HOST=     hPanel → Archivos → Cuentas FTP → IP de FTP (o ftp.tudominio.com)
  *   FTP_USER=     usuario FTP (p. ej. u123456789)
  *   FTP_PASSWORD= contraseña FTP
- *   FTP_DIR=      carpeta de la web, normalmente public_html
+ *   FTP_DIR=      carpeta de la web vista desde la cuenta FTP (vacío = la raíz de la cuenta)
  *
  *   npm run build && node scripts/subir-hostinger.mjs
  * Sube primero los archivos nuevos y al final index.html, para que la web no
@@ -32,7 +32,14 @@ const env = Object.fromEntries(
     }),
 )
 const host = (env.FTP_HOST ?? '').replace(/^ftps?:\/\//, '').replace(/\/+$/, '')
-const dir = (env.FTP_DIR || 'public_html').replace(/^\/+|\/+$/g, '')
+// Carpeta de la web vista desde la cuenta FTP. Vacío = la raíz de la cuenta
+// (una cuenta FTP creada sobre public_html ya empieza dentro de ella).
+const dir = (env.FTP_DIR ?? '').replace(/^\/+|\/+$/g, '')
+// Con una IP (dominios temporales *.hostingersite.com) el certificado TLS del
+// servidor es *.hstgr.io: se conecta a la IP con ese nombre para poder verificarlo.
+const esIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host)
+const nombre = esIp ? env.FTP_TLS_NOMBRE || 'ftp.hstgr.io' : host
+const resolver = esIp ? ['--resolve', `${nombre}:21:${host}`] : []
 if (!host || !env.FTP_USER || !env.FTP_PASSWORD) {
   console.log('✘ Rellena FTP_HOST, FTP_USER y FTP_PASSWORD en .env.hostinger.')
   process.exit(1)
@@ -58,9 +65,9 @@ const orden = [...todos.filter((f) => f !== 'index.html'), 'index.html']
 // Usuario y contraseña por stdin (-K -): no aparecen en la lista de procesos.
 const credenciales = `user = "${env.FTP_USER.replace(/(["\\])/g, '\\$1')}:${env.FTP_PASSWORD.replace(/(["\\])/g, '\\$1')}"\n`
 const subir = (f) =>
-  spawnSync('curl', ['-sS', '--ssl', '--ftp-create-dirs', '--connect-timeout', '20', '-K', '-', '-T', join(dist, f), `ftp://${host}/${dir}/${f}`], { input: credenciales, encoding: 'utf8' })
+  spawnSync('curl', ['-sS', '--ssl-reqd', ...resolver, '--ftp-create-dirs', '--connect-timeout', '20', '-K', '-', '-T', join(dist, f), `ftp://${nombre}/${dir ? dir + '/' : ''}${f}`], { input: credenciales, encoding: 'utf8' })
 
-console.log(`Subiendo ${orden.length} archivos a ${host}/${dir} …`)
+console.log(`Subiendo ${orden.length} archivos a ${host}/${dir} (FTP con TLS) …`)
 let errores = 0
 for (const [i, f] of orden.entries()) {
   const r = subir(f)
